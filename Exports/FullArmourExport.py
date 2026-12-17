@@ -96,7 +96,7 @@ def get_armour_list(cwd, mod, backup_folders, append_list):
     # mod            = "cwd/FolderToSearchForClasses"
     # backup_folders = ["other mods to search", "for classes"]
     # append_list    = list to append weapon+magazine loadout combinations to
-    for folder in [mod, *backup_folders]:
+    for folder in [mod]:  #[mod, *backup_folders]
         weapons_folder_path = os.path.join(cwd, SQF_CLASS_EXPORTS, folder, WEAPONS_FOLDER)
         print(f"Folder: {weapons_folder_path}")
         if not os.path.exists(weapons_folder_path):

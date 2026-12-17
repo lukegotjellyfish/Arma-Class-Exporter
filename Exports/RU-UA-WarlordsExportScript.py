@@ -5,13 +5,19 @@ from timeit import default_timer
 import os
 import importlib.util
 
-mod = "RU_vs_UA_Warlords"  # Folder name of RHS Export
-backup_folders = ["Arma3"]  # List of other SQF script exports, Arma3 folder for basegame classes
+mod = "UA_RU"  # Folder name of RHS Export
+backup_folders = []  # List of other SQF script exports, Arma3 folder for basegame classes
 disable_print = True  # Bool pass to enable/disable printing class stats to console
 scriptStart = default_timer()  # Start timer to get total execution time
 cwd = os.getcwd()  # Save current folder path
 
-
+"""
+weapon types: (param "typ" in main body)
+0 - no slot
+1 - primary
+2 - handgun
+4 - launcher
+"""
 
 def export_all_loadouts(cwd, weapon, mod, backup_folders, appendList, dupe_list):
     try:
@@ -23,6 +29,9 @@ def export_all_loadouts(cwd, weapon, mod, backup_folders, appendList, dupe_list)
         spec = importlib.util.spec_from_file_location(weapon, f"{cwd}/SQF-Class-Exports/{mod}/Weapons/{weapon}.py")
         weapon_module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(weapon_module)
+        if weapon_module.d["type"] not in [1,2,4]:
+            # Skip this weapon as it isn't equippable by inf
+            return
         magazines = weapon_module.d["magazines"]
         for magazine in magazines:
             # Append magazines with the weapon as a loadout
@@ -44,7 +53,7 @@ def export_weapons(path, loadout_list, export_class, export_to_csv=True, hit_ran
 weapons = []
 for root, dirs, files in os.walk(cwd + "/SQF-Class-Exports/" + mod + "/Weapons", topdown=False):
     for file in files:
-        print(file)
+        # print(file)
         if file[-2:] == "py":
             #if file.count("_acc_") > 0:
             weapons.append(file[:-3])

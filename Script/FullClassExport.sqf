@@ -3,10 +3,13 @@
 // TODO  this isn't currently necessary with a FullClassExport but would be needed for an edited/specific script
 // TODO  to avoid missing dependencies for the python processing script.
 
+
+// ERROR rhs_mag_mgm164_block2_1 has both an "ammo": {} and a "ammo": ""
+
 // Step 1: Run regex replace //.*|/\*[\s\S\n]*\*/ with nothing to remove all comments because sqf doesn't like them
 // Step 2: Set the folder to export to (Create this folder yourself)
 // Step 3: Create the folders Magazines,Vehicles,Weapons,Glasses in this folder as well
-_basePath = "F:\Software\GitHub\MyRepos\Arma-Class-Exporter\Exports\SQF-Class-Exports\Arma3_new\";
+_basePath = "F:\Software\GitHub\MyRepos\Arma-Class-Exporter\Exports\SQF-Class-Exports\UA_RU\";
 
 //
 // _sideMatrix:
@@ -24,8 +27,9 @@ _mods = [["CfgWeapons","Weapons"],["CfgMagazines","Magazines"],["CfgAmmo","Ammo"
     _configClass = _x select 0;
 	_config = [];
    
-	// All classes with no filtering:
+	// All classes with no filtering:  _allClasses = "true" configClasses (configFile >> _configClass) apply {configName _x};
 	_allClasses = "true" configClasses (configFile >> _configClass) apply {configName _x};
+	// "('@CUP Weapons' in (configSourceModList _x)) || ('@CUP Vehicles' in (configSourceModList _x)) || ('@CUP Units' in (configSourceModList _x))" 
     hint format["Class count: %1", count _allClasses];
 	_config append _allClasses;
 
@@ -34,7 +38,6 @@ _mods = [["CfgWeapons","Weapons"],["CfgMagazines","Magazines"],["CfgAmmo","Ammo"
 
 	_sideMatrix append [[_config]];
 } forEach _mods;
-
 
 
 
@@ -115,42 +118,51 @@ getPropertyValue = {
     if (isText _property) then {
         _strProperty = str _property;
 
+
+
+
+		// cfgammmo in cfgmagazine start
+		
           //diag_log(format["Before if it contains ammo: _property: %1 | _propertyNameLast: %2", _property, _propertyNameLast]);
 
-        // if (((_propertyNameLast isEqualTo "ammo") || (_propertyNameLast isEqualTo "submunitionammo")) && getText _property != "") then {
+        if (((_propertyNameLast isEqualTo "ammo") || (_propertyNameLast isEqualTo "submunitionammo")) && getText _property != "") then {
 
-        //     _ammoType = "Ammo/SubmunitionAmmo";
-        //     if (_propertyNameLast find "submunitionammo" != -1) then {
-        //           //diag_log("submunitionammo");
-        //         _ammoType = "SubmunitionAmmo";
-        //     };
-        //     if (_propertyNameLast find "ammo" != -1) then {
-        //           //diag_log("ammo");
-        //         _ammoType = "Ammo";
-        //     };
+            _ammoType = "Ammo/SubmunitionAmmo";
+            if (_propertyNameLast find "submunitionammo" != -1) then {
+                  //diag_log("submunitionammo");
+                _ammoType = "SubmunitionAmmo";
+            };
+            if (_propertyNameLast find "ammo" != -1) then {
+                  //diag_log("ammo");
+                _ammoType = "Ammo";
+            };
 
-        //       //diag_log(format["Looking for ammo | %1", _property]);
+              //diag_log(format["Looking for ammo | %1", _property]);
 
-        //     _ammoName = getText _property;
+            _ammoName = getText _property;
 
-        //     //diag_log(format["%1 = `%2`", _ammoType, _ammoName]);
+            //diag_log(format["%1 = `%2`", _ammoType, _ammoName]);
 
-        //     //Class here: bin\config.bin/CfgWeapons/SMG_01_Base/Burst"
-        //     _splitClass = str _property splitString "\/";
-        //     //Remove "bin" and "config.bin"
-        //     _splitClass deleteRange [0, 2];
+            //Class here: bin\config.bin/CfgWeapons/SMG_01_Base/Burst"
+            _splitClass = str _property splitString "\/";
+            //Remove "bin" and "config.bin"
+            _splitClass deleteRange [0, 2];
 
-        //     _countSplitClass = count _splitClass;
-        //     //_classBody = _classBody + format['"%1": {"_dictAmmoName": "%2",', _propertyNameLast, ((getText _property) splitString "\" joinString "/") splitString '"' joinString "`"];  //NOTE format[] has an 8kb limit
-        //     _classBody = _classBody + (['"',_propertyNameLast,'": {"_dictAmmoName": "',((getText _property) splitString "\" joinString "/") splitString '"' joinString "`",'",'] joinString "");
+            _countSplitClass = count _splitClass;
+            //_classBody = _classBody + format['"%1": {"_dictAmmoName": "%2",', _propertyNameLast, ((getText _property) splitString "\" joinString "/") splitString '"' joinString "`"];  //NOTE format[] has an 8kb limit
+            _classBody = _classBody + (['"',_propertyNameLast,'": {"_dictAmmoName": "',((getText _property) splitString "\" joinString "/") splitString '"' joinString "`",'",'] joinString "");
 
-        //     _ammoProperties = configProperties [configFile >> "CfgAmmo" >> _ammoName];
-        //     {
-        //         _addition = [_x, _configCategory, (((str _x) splitString "\") joinString "/"), _i, _exportClass] call getPropertyValue;
-        //         _classBody = _classBody + _addition;
-        //         _i = _i + 1;
-        //     } forEach _ammoProperties;
-        //     _classBody = _classBody + "},"
+            _ammoProperties = configProperties [configFile >> "CfgAmmo" >> _ammoName];
+            {
+                _addition = [_x, _configCategory, (((str _x) splitString "\") joinString "/"), _i, _exportClass] call getPropertyValue;
+                _classBody = _classBody + _addition;
+                _i = _i + 1;
+            } forEach _ammoProperties;
+            _classBody = _classBody + "},"
+        };
+		
+		// cfgammmo in cfgmagazine end
+		
 
         if ((_propertyNameLast isEqualTo "recoil") || (_propertyNameLast isEqualTo "recoilprone")) then {
             _configDir = configFile >> "CfgRecoils" >> getText _property;

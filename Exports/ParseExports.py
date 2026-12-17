@@ -20,6 +20,8 @@ def eval_expr(expr):
     return eval_(ast.parse(expr, mode='eval').body)
 
 
+import ast
+
 def eval_(node):
     """
     Evaluate mathematical expressions represented by an abstract syntax tree (AST).
@@ -39,18 +41,29 @@ def eval_(node):
         ast.USub: lambda x: -x,
     }
 
-    if isinstance(node, ast.Num):  # <number>
-        return node.n
+    if isinstance(node, ast.Constant):  # <number>
+        if isinstance(node.value, (int, float)):
+            return node.value
+        else:
+            raise ValueError(f"Unsupported constant type: {type(node.value)}")
+
     elif isinstance(node, ast.BinOp):  # <left> <operator> <right>
-        if type(node.op) in ast_operators:
-            return ast_operators[type(node.op)](eval_(node.left), eval_(node.right))
+        op_type = type(node.op)
+        if op_type in ast_operators:
+            return ast_operators[op_type](
+                eval_(node.left),
+                eval_(node.right)
+            )
         else:
-            raise ValueError(f"Unsupported operator: {type(node.op)}")
-    elif isinstance(node, ast.UnaryOp):  # <operator> <operand> e.g., -1
-        if type(node.op) in ast_operators:
-            return ast_operators[type(node.op)](eval_(node.operand))
+            raise ValueError(f"Unsupported operator: {op_type}")
+
+    elif isinstance(node, ast.UnaryOp):  # <operator> <operand>
+        op_type = type(node.op)
+        if op_type in ast_operators:
+            return ast_operators[op_type](eval_(node.operand))
         else:
-            raise ValueError(f"Unsupported unary operator: {type(node.op)}")
+            raise ValueError(f"Unsupported unary operator: {op_type}")
+
     else:
         raise ValueError(f"Unsupported node type: {type(node)}")
 
@@ -155,8 +168,12 @@ class ArmaWeaponSharedProperties(ArmaSharedProperties):
         self.magazine_class = mag
 
         # General Parameters
-        self.weapon_scope = self.weapon_module.d["scope"]
-        self.magazine_scope = self.magazine_module.d["scope"]
+        self.weapon_scope = ""
+        self.magazine_scope = ""
+        with contextlib.suppress(KeyError): 
+            self.weapon_scope = self.weapon_module.d["scope"]
+        with contextlib.suppress(KeyError): 
+            self.magazine_scope = self.magazine_module.d["scope"]
         self.cartridge = ""  # https://community.bistudio.com/wiki/CfgAmmo_Config_Reference#cartridge
         self.capacity = 0  # https://community.bistudio.com/wiki/CfgAmmo_Config_Reference#cartridge
         self.hit = 0  # https://community.bistudio.com/wiki/CfgAmmo_Config_Reference#hit
@@ -343,10 +360,11 @@ class ArmaWeaponSharedProperties(ArmaSharedProperties):
                 pass  # Not present, default value will be used instead
 
     def get_speeds(self):
-        self.weap_initial_speed = self.weapon_module.d["initspeed"]
-        self.initial_speed = self.magazine_module.d["initspeed"]
-        self.typical_speed = self.magazine_module.d["ammo"]["typicalspeed"]
-        self.max_speed = self.magazine_module.d["ammo"]["maxspeed"]
+        with contextlib.suppress(KeyError): 
+            self.weap_initial_speed = self.weapon_module.d["initspeed"]
+            self.initial_speed = self.magazine_module.d["initspeed"]
+            self.typical_speed = self.magazine_module.d["ammo"]["typicalspeed"]
+            self.max_speed = self.magazine_module.d["ammo"]["maxspeed"]
         if self.weap_initial_speed != 0:
             if self.weap_initial_speed < 0:
                 self.initial_speed = abs(self.initial_speed * self.weap_initial_speed)
@@ -421,7 +439,14 @@ class ArmaWeaponSharedProperties(ArmaSharedProperties):
                 else:  # If there are 2+ submunitions, get the chance to spawn them
                     self.submunition_spawn_chance.append(self.magazine_module.d["ammo"][sub]["_dictAmmoChance"])
                 self.submunition_indirect_hit_range.append(self.magazine_module.d["ammo"][sub]["indirecthitrange"])
-                self.submunition_caliber.append(self.magazine_module.d["ammo"][sub]["caliber"])
+                
+                sub_caliber = self.magazine_module.d["ammo"][sub]["caliber"]
+
+                if isinstance(sub_caliber, str):
+                    sub_caliber = abs(eval_expr(sub_caliber))
+                
+                self.submunition_caliber.append(sub_caliber)
+                
                 self.submunition_penetration.append([
                         f"{{:.{self.submunition_penetration_formatting}f}}".format((Decimal(self.submunition_initial_speed[x] * self.submunition_caliber[x] * 0.015))).zfill(5),
                         f"{{:.{self.submunition_penetration_formatting}f}}".format((Decimal(self.submunition_initial_speed[x] * self.submunition_caliber[x] * 0.080))).zfill(5),
@@ -434,7 +459,10 @@ class ArmaWeaponSharedProperties(ArmaSharedProperties):
 
     def get_fire_modes(self):  # [Fire mode, RPM, Dispersion]
         # print(f"get_fire_modes {self.weapon_class}")
-        fire_modes = self.weapon_module.d["modes"]
+        try:
+            fire_modes = self.weapon_module.d["modes"]
+        except KeyError:
+            return
         fire_modes = [x.lower() for x in fire_modes]
 
         # Validate firemodes
@@ -488,8 +516,9 @@ class ArmaWeaponSharedProperties(ArmaSharedProperties):
             self.rpm = self.weapon_module.d["reloadtime"]
 
     def get_air_frictions(self):
-        self.airFriction = self.magazine_module.d["ammo"]["airfriction"]
-        self.side_air_friction = self.magazine_module.d["ammo"]["sideairfriction"]
+        with contextlib.suppress(KeyError): 
+            self.airFriction = self.magazine_module.d["ammo"]["airfriction"]
+            self.side_air_friction = self.magazine_module.d["ammo"]["sideairfriction"]
 
         if isinstance(self.airFriction, str):
             self.airFriction = abs(eval_expr(self.airFriction))
@@ -673,14 +702,14 @@ class ArmaWeaponClass(ArmaWeaponSharedProperties):
             # Determine if the projectile has submunitions here
             try:
                 # Check to see if there is one submunition
-                # print(f"weapon: {self.weapon_class}|{self.magazine_class}")
+                print(f"weapon: {self.weapon_class}|{self.magazine_class}")
                 submunition_check = self.magazine_module.d["ammo"]["submunitionammo"]
                 if submunition_check:
                     self.submunitions.append("submunitionammo")
                     self.submunitions_names.append(self.magazine_module.d["ammo"]["submunitionammo"]["_dictAmmoName"])
                     self.has_submunition = 1
                 self.get_warheads()
-            except KeyError:
+            except KeyError, TypeError:
                 try:
                     for i in range(1, 10):
                         submunition_var = f"submunitionammo{i}"
