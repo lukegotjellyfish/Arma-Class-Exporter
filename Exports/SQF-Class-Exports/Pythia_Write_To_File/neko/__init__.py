@@ -25,12 +25,9 @@ def check_path_exists(directory,filename="",make_dir=0):
     _z = ["neko.check_path_exists",["C:/here/newDir_ifNotExist",1]] call py3_fnc_callExtension;
     """
     try:
-        # Check if the directory already exists
         if not os.path.exists(os.path.join(directory, filename)):
             if filename != "" or make_dir == 0:
-                # A filename has been supplied/make_dir==0 so we are checking if a file exists, return false as it does not
                 return False
-            # Create the directory
             if make_dir == 1:
                 os.makedirs(directory)
     except Exception:
