@@ -7,8 +7,7 @@
 // ERROR rhs_mag_mgm164_block2_1 has both an "ammo": {} and a "ammo": ""
 
 // Step 1: Run regex replace //.*|/\*[\s\S\n]*\*/ with nothing to remove all comments because sqf doesn't like them
-// Step 2: Set the folder to export to (Create this folder yourself)
-// Step 3: Create the folders Magazines,Vehicles,Weapons,Glasses in this folder as well
+// Step 2: Set the folder to export to (The script will create the folder if it is a valid path)
 _basePath = "F:\Software\GitHub\MyRepos\Arma-Class-Exporter\Exports\SQF-Class-Exports\UA_RU\";
 
 //
