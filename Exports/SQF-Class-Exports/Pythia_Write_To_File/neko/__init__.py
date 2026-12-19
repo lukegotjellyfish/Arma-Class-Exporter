@@ -26,9 +26,9 @@ def check_path_exists(directory,filename="",make_dir=0):
     """
     try:
         if not os.path.exists(os.path.join(directory, filename)):
-            if filename != "" or make_dir == 0:
+            if make_dir == 0:
                 return False
-            if make_dir == 1:
+            elif make_dir == 1:
                 os.makedirs(directory)
     except Exception:
         return False
@@ -38,7 +38,7 @@ def write_to_file(text, directory, filename):
     """
     _z = ["neko.write_to_file",["writing to file", "C:/here/", "file.txt"]] call py3_fnc_callExtension;
     """
-    check_path_exists(directory,1)
+    check_path_exists(directory,filename,1)
     try:
         with open(os.path.join(directory, filename), 'w') as file:
             file.write(text)
